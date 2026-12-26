@@ -34,7 +34,10 @@ export function DailyQuote() {
       if (!response.ok) throw new Error("Quote request failed");
       const data = await response.json() as { hitokoto?: string; from?: string; from_who?: string | null };
       if (!data.hitokoto) throw new Error("Quote is empty");
-      const next = { text: data.hitokoto, source: [data.from, data.from_who].filter(Boolean).join(" · ") || "一言" };
+      const source = data.from && data.from_who && data.from !== data.from_who
+        ? `${data.from} · ${data.from_who}`
+        : data.from || data.from_who || "一言";
+      const next = { text: data.hitokoto, source };
       setQuote((current) => current.text === next.text ? nextLocalQuote(current) : next);
     } catch (error) {
       if (error instanceof DOMException && error.name === "AbortError" && !timedOut) return;

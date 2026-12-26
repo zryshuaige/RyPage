@@ -3,7 +3,6 @@
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useState } from "react";
 import { EvidenceDisclosure } from "./evidence-disclosure";
-import { ProductAccent } from "./product-accent";
 import { StudyHeading } from "./study-heading";
 
 const actions = [
@@ -27,7 +26,6 @@ export function RyboxSection() {
 
   return (
     <section id="rybox" className="product-study rybox-study" aria-labelledby="rybox-title">
-      <div className="product-scene-accent"><ProductAccent product="rybox" /></div>
       <StudyHeading
         id="rybox-title"
         eyebrow="Computer use, with a shorter path to action"
@@ -35,11 +33,11 @@ export function RyboxSection() {
         title="让 Agent 在隔离沙箱里操作电脑，快，但不越界。"
         description="浏览器与软件操作通过内置 tool_use 直接执行；文件删除等高风险调用，会在策略边界被检查或拦截。"
         status="未来构想"
-        category="SANDBOXED COMPUTER USE"
+        category="Sandboxed computer use"
         flow={["Agent 指令", "沙箱策略检查", "执行或拦截"]}
       />
       <div className={`rybox-lab is-${executed ? action.tone : "idle"}`}>
-        <div className="scene-topline"><span>AGENT COMPUTER USE / ISOLATED RUNTIME</span><span>POLICY ALWAYS ON</span></div>
+        <div className="scene-topline"><span>Isolated agent runtime</span><span>Policy gate always on</span></div>
         <div className="rybox-flow">
           <div className="rybox-agent-panel">
             <span className="sandbox-zone-label">OUTSIDE / AGENT HOST</span>
@@ -71,7 +69,7 @@ export function RyboxSection() {
             <div className="sandbox-file-result"><span>WORKSPACE RESULT</span><strong>{executed ? action.result : "等待调用"}</strong><p>{executed ? action.files : "/project · untouched"}</p></div>
           </div>
         </div>
-        <div className="rybox-foot"><span>Fast execution. Explicit boundaries.</span><span>CONCEPT SIMULATION / NO LIVE TOOL EXECUTION</span></div>
+        <div className="rybox-foot"><span>Fast execution, explicit boundaries.</span><span>概念模拟 · 不执行真实工具</span></div>
       </div>
       <EvidenceDisclosure label="Read the design principles" items={principles} concept />
     </section>

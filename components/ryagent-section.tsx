@@ -3,7 +3,6 @@
 import { AnimatePresence, motion, useInView, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { EvidenceDisclosure } from "./evidence-disclosure";
-import { ProductAccent } from "./product-accent";
 import { StudyHeading } from "./study-heading";
 
 const allocations = [
@@ -41,19 +40,18 @@ export function RyagentSection() {
 
   return (
     <section id="ryagent" className="product-study ryagent-study" aria-labelledby="ryagent-title">
-      <div className="product-scene-accent"><ProductAccent product="ryagent" /></div>
       <StudyHeading
         id="ryagent-title"
-        eyebrow="Hosted Agents in Multi-Harness"
+        eyebrow="Hosted agents in multi-harness"
         name="RyAgent As A Service"
         title="让 Hosted Agent 按任务获得刚刚好的沙箱资源。"
         description="用户租赁 Hosted Agent，由 Harness 按任务复杂度匹配不同规格的沙箱。资源灵活、可变，Harness 与沙箱环境本身解耦。"
         status="未来服务构想"
-        category="RESOURCE SCHEDULING FOR HOSTED AGENTS"
+        category="Resource scheduling for hosted agents"
         flow={["租赁 Hosted Agent", "按复杂度匹配", "弹性沙箱执行"]}
       />
       <div className="agent-orchestrator" ref={sceneRef}>
-        <div className="continuity-top"><span><i className={running ? "is-live" : ""} />HOSTED AGENTS IN MULTI-HARNESS / {running ? "MATCHING" : "MATCHER HELD"}</span><button type="button" onClick={() => setRunning((value) => !value)}>{running ? "暂停匹配" : "继续匹配"}<span aria-hidden="true">{running ? "Ⅱ" : "▷"}</span></button></div>
+        <div className="continuity-top"><span><i className={running ? "is-live" : ""} />{running ? "正在按任务复杂度匹配沙箱" : "已暂停自动匹配"}</span><button type="button" onClick={() => setRunning((value) => !value)}>{running ? "暂停匹配" : "继续匹配"}<span aria-hidden="true">{running ? "Ⅱ" : "▷"}</span></button></div>
         <div className="agent-rental-brief">
           <div><span>HOSTED AGENT / RENTED</span><strong>Hosted Agent A-17</strong><p>Agent 身份、能力与任务状态独立存在，不被某台沙箱锁定。</p></div>
           <div><span>ARCHITECTURE</span><strong>Harness ≠ Sandbox</strong><small>调度与执行环境解耦</small></div>
@@ -90,7 +88,7 @@ export function RyagentSection() {
         <AnimatePresence mode="wait" initial={false}>
           <motion.div className="agent-current-detail" key={current.id} initial={reducedMotion ? false : { opacity: 0 }} animate={{ opacity: 1 }} exit={reducedMotion ? undefined : { opacity: 0 }} aria-live="polite"><span>WHY THIS ALLOCATION</span><p>{current.detail}</p></motion.div>
         </AnimatePresence>
-        <div className="continuity-foot"><span>One leased agent. Elastic environments.</span><span>CONCEPT SIMULATION / EXAMPLE SPECIFICATIONS ONLY</span></div>
+        <div className="continuity-foot"><span>One leased agent, elastic environments.</span><span>概念模拟 · 仅展示示例规格</span></div>
       </div>
       <EvidenceDisclosure label="Read the design principles" items={principles} concept />
     </section>

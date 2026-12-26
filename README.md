@@ -1,6 +1,6 @@
 <div align="center">
 
-# RYEN IN AI
+# Ryen.AI
 
 **Between imagination and implementation.**
 
@@ -32,7 +32,7 @@
 | --- | --- |
 | `/` | 纯视觉入口：主题、音乐、一言与 IP 城市天气 |
 | `/navigator/` | 六个搜索引擎与四组网址索引；`/`、`⌘/Ctrl K` 快速聚焦 |
-| `/works/` | RyHarness、ReAGround、RyBox、RyAgent As A Service |
+| `/works/` | RyHarness、RyDive、RyBox、RyAgent As A Service、Quantum AI in Future |
 
 ## Run locally
 
@@ -46,7 +46,7 @@ npm run lint
 npm run build
 ```
 
-Next.js 16 · React 19 · TypeScript · Canvas 2D · 静态导出至 `out/`。
+Next.js 16 · React 19 · TypeScript · Three.js (WebGL) · Canvas 2D · 静态导出至 `out/`。
 
 ## GitHub Pages
 

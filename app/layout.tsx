@@ -13,12 +13,21 @@ const manrope = localFont({
   display: "swap",
 });
 
+const fraunces = localFont({
+  src: [
+    { path: "./fonts/fraunces-variable.woff2", weight: "300 700", style: "normal" },
+    { path: "./fonts/fraunces-italic-variable.woff2", weight: "300 700", style: "italic" },
+  ],
+  variable: "--font-fraunces",
+  display: "swap",
+});
+
 export const metadata: Metadata = {
-  title: "Ryen in AI",
+  title: "Ryen.AI",
   description: "Ryen 的 AI 应用与产品实践。",
   applicationName: "RyPage",
   openGraph: {
-    title: "Ryen in AI",
+    title: "Ryen.AI",
     description: "Ryen 的 AI 应用与产品实践。",
     type: "website",
     locale: "zh_CN",
@@ -32,7 +41,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="zh-CN" className={manrope.variable}>
+    <html lang="zh-CN" className={`${manrope.variable} ${fraunces.variable}`}>
       <body><SiteShell>{children}</SiteShell></body>
     </html>
   );

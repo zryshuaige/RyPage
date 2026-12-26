@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, type RefObject } from "react";
 
-export type AudioEnergy = { low: number; high: number; active: number };
+export type AudioEnergy = { low: number; mid: number; high: number; active: number };
 
 export function useAudioEnergy(audioRef: RefObject<HTMLAudioElement | null>, isPlaying: boolean) {
-  const energyRef = useRef<AudioEnergy>({ low: 0, high: 0, active: 0 });
+  const energyRef = useRef<AudioEnergy>({ low: 0, mid: 0, high: 0, active: 0 });
   const contextRef = useRef<AudioContext | null>(null);
   const analyserRef = useRef<AnalyserNode | null>(null);
 
@@ -29,7 +29,7 @@ export function useAudioEnergy(audioRef: RefObject<HTMLAudioElement | null>, isP
 
   useEffect(() => {
     if (!isPlaying) {
-      energyRef.current = { low: 0, high: 0, active: 0 };
+      energyRef.current = { low: 0, mid: 0, high: 0, active: 0 };
       return;
     }
     const data = new Uint8Array(128);
@@ -37,7 +37,7 @@ export function useAudioEnergy(audioRef: RefObject<HTMLAudioElement | null>, isP
       const analyser = analyserRef.current;
       if (document.hidden) return;
       if (!analyser) {
-        energyRef.current = { low: 0.08, high: 0.04, active: 1 };
+        energyRef.current = { low: 0.08, mid: 0.06, high: 0.04, active: 1 };
         return;
       }
       analyser.getByteFrequencyData(data);
@@ -46,7 +46,7 @@ export function useAudioEnergy(audioRef: RefObject<HTMLAudioElement | null>, isP
         for (let index = from; index < to; index += 1) total += data[index];
         return total / (to - from) / 255;
       };
-      energyRef.current = { low: average(1, 9), high: average(18, 58), active: 1 };
+      energyRef.current = { low: average(1, 9), mid: average(9, 18), high: average(18, 58), active: 1 };
     };
     sample();
     const timer = window.setInterval(sample, 50);

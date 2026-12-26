@@ -3,10 +3,9 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import type { Space, Theme } from "./site-shell";
 import type { AudioEnergy } from "./use-audio-energy";
-import type { ProductId } from "./product-accent";
 import type { WorldRenderer } from "./world/renderer";
 
-const productIds: ProductId[] = ["ryharness", "reaground", "rybox", "ryagent"];
+const productIds = ["ryharness", "rydive", "rybox", "ryagent", "quantum"];
 const nextSpaces: Record<Space, Space> = { earth: "moon", moon: "galaxy", galaxy: "earth" };
 
 function schedulePreparation(space: Space, prepare: (space: Space) => void) {
@@ -25,7 +24,7 @@ export function WorldCanvas({ space, theme, energy }: { space: Space; theme: The
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const rendererRef = useRef<WorldRenderer | null>(null);
   const latest = useRef({ space, theme, energy });
-  const [activeProduct, setActiveProduct] = useState<ProductId | null>(null);
+  const [activeProduct, setActiveProduct] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => { latest.current = { space, theme, energy }; }, [space, theme, energy]);
@@ -56,10 +55,10 @@ export function WorldCanvas({ space, theme, energy }: { space: Space; theme: The
 
   useEffect(() => {
     if (space !== "galaxy") return;
-    const visible = new Set<ProductId>();
+    const visible = new Set<string>();
     const observer = new IntersectionObserver((entries) => {
       entries.forEach((entry) => {
-        const id = entry.target.id as ProductId;
+        const id = entry.target.id;
         if (entry.isIntersecting) visible.add(id);
         else visible.delete(id);
       });

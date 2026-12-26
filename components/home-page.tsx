@@ -9,10 +9,10 @@ export function HomePage() {
   const reverie = theme === "reverie";
   return (
     <main className="home-stage">
-      <div className="home-topline"><span>EST. 2026</span></div>
+      <div className="home-topline"><span>Est. 2026</span></div>
       <section className="home-title-wrap" aria-labelledby="home-title">
         <p>{reverie ? "A waking dream, scored by Debussy." : "An invitation to the distant, after Beethoven."}</p>
-        <h1 id="home-title"><span>Ryen</span><em>in AI</em></h1>
+        <h1 id="home-title">Ryen.AI</h1>
         <div className="home-title-bottom">
           <DailyQuote />
           <LocalWeather />

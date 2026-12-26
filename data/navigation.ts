@@ -1,8 +1,8 @@
 import type { BrandIconId } from "@/components/brand-icon";
 
 export type SearchEngine = { id: string; name: string; baseUrl: string; placeholder: string; icon: BrandIconId };
-export type NavLink = { name: string; url: string; description: string; tag: string; icon: BrandIconId };
-export type NavSection = { id: string; title: string; english: string; description: string; links: NavLink[] };
+type NavLink = { name: string; url: string; description: string; tag: string; icon: BrandIconId };
+type NavSection = { id: string; title: string; english: string; description: string; links: NavLink[] };
 
 export const searchEngines: SearchEngine[] = [
   { id: "baidu", name: "Baidu", baseUrl: "https://www.baidu.com/s?wd=", placeholder: "搜索中文内容", icon: "baidu" },

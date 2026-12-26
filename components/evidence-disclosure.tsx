@@ -3,7 +3,7 @@
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useId, useState } from "react";
 
-export type EvidenceItem = { title: string; text: string };
+type EvidenceItem = { title: string; text: string };
 
 export function EvidenceDisclosure({ label = "Explore the mechanisms", items, concept = false }: { label?: string; items: EvidenceItem[]; concept?: boolean }) {
   const [open, setOpen] = useState(false);
