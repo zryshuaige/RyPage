@@ -1,6 +1,6 @@
 {
   "moonAlbedo": {
-    "title": "LROC WAC color mosaic (CGI Moon Kit 4K/2K global base + 16K local crop lon -40..32, lat -22..80)",
+    "title": "LROC WAC color mosaic (CGI Moon Kit 2K global base + local crop lon -40..32, lat -22..80)",
     "source": "https://svs.gsfc.nasa.gov/4720/",
     "credit": "NASA Scientific Visualization Studio; LROC and LOLA instrument teams"
   },

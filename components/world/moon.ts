@@ -37,6 +37,8 @@ const R_MOON_KM = 1737.4;
 const NORMAL_BAKE_GAIN = 3.0;
 const RELIEF_BOOST = 2.4;
 const ASSET_BASE = `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/textures`;
+const MOON_BASE_URI = "data:image/webp;base64,UklGRjgBAABXRUJQVlA4ICwBAAAwCQCdASpAACAAPok6lUglI6IhM/zNUKARCWkAz+OrWxq0qq9sQ/0bc3doqtcwR3A6RegOIAu3Bik4Hk3s/wszRptcmoMl3b9yMjdFwHcS6OHQAP78lbpOlBUFVWoKMlSN6J7gY04CQbv/Qom27n8nuJtAy6Dee/FDmjboCrByH23F4gQluib7EvYaFs/WZRkt4CF1FwiI8wl/n5YAi1E/q3fTmj62In/NLZKN2xJciSyarqsb6dljrGQ3PmO2/btjnVmg2/LB8QJmlw2biAlvRMt5F7Oozi9yDKVrhlx18oZ+5WIs5Ayqg2f5bS7PkgJNxskuJs5Lgl11VWqF3k5LFh/aJPcxJkjdkgj55v0mNwA1IfMrMeEGj/tlwR6cWsGxnqULmLIPOhle4AA=";
+const EARTH_BASE_URI = "data:image/webp;base64,UklGRgwBAABXRUJQVlA4IAABAACwBQCdASogABAAPp1AnEglo6MhMAgAsBOJbACdMoR3IsB9gJpsrgCg7SkZVvIXAG1fgw05qPAA99//9UQEXUMViu7C0lhq4xHXj4LpyP8aG813/AD3FX/6A4PqHyN85BfvrBhTNhJT92Gdu5knt1BsHXFvHpQz7OJFox/ifqP3gVVylC4z9nGzYGmFl+fZTqADj4SqgkaR3+Qudm9cF5LIOTV1Zc8oGmnpWn+Ox38+XcIff5rRMjKZtTJ+QPaOuSS4QJEPvPNmUx21x4KogtWrSiCAE67WNKEm6qqbqnj4Gd+R500PqD3roSDNDvDA64w7lAhaPuzxufNRpXETagAA";
 
 function placeholderTex(r: number, g: number, b: number) {
   const tex = new DataTexture(new Uint8Array([r, g, b, 255]), 1, 1);
@@ -60,6 +62,7 @@ const MOON_VERTEX = `
 uniform sampler2D uHeight;
 uniform vec4 uLocalRect;
 uniform vec2 uHeightKm;
+uniform vec3 uLayerMix;
 varying vec2 vUv;
 varying vec3 vObjPos;
 varying vec3 vWorldPos;
@@ -71,7 +74,7 @@ void main() {
   vec2 lUv = (lonLat - uLocalRect.xy) * uLocalRect.zw;
   vec2 m2 = smoothstep(vec2(0.0), vec2(0.05), lUv) * smoothstep(vec2(1.0), vec2(0.95), lUv);
   float hKm = textureLod(uHeight, lUv, 2.0).r * uHeightKm.y + uHeightKm.x;
-  float dispKm = (hKm - (uHeightKm.x + uHeightKm.y * 0.5)) * (m2.x * m2.y);
+  float dispKm = (hKm - (uHeightKm.x + uHeightKm.y * 0.5)) * (m2.x * m2.y) * uLayerMix.z;
   vec3 pos = position + normal * (dispKm * (${MOON_R.toFixed(1)} / ${R_MOON_KM.toFixed(1)}));
   vec4 wp = modelMatrix * vec4(pos, 1.0);
   vWorldPos = wp.xyz;
@@ -88,6 +91,7 @@ uniform sampler2D uHeight;
 uniform vec4 uLocalRect;
 uniform vec2 uHeightKm;
 uniform float uSlopeScale;
+uniform vec3 uLayerMix;
 uniform vec3 uSunDir;
 uniform vec3 uSunLocal;
 uniform vec3 uMoonCenter;
@@ -127,7 +131,7 @@ void main() {
 
   vec2 rawXY = vec2(texture(uNrmX, lUv).r, texture(uNrmY, lUv).r) * 2.0 - 1.0;
   float tz = sqrt(max(1.0 - dot(rawXY, rawXY), 0.05));
-  vec2 slopeXY = (rawXY / tz) * (lMask * uSlopeScale);
+  vec2 slopeXY = (rawXY / tz) * (lMask * uSlopeScale * uLayerMix.y);
   vec3 nObj = normalize(p + slopeXY.x * eU + slopeXY.y * eV);
   vec3 nW = normalize(uObjToWorld * nObj);
   vec3 nGeom = normalize(vWorldPos - uMoonCenter);
@@ -150,9 +154,10 @@ void main() {
     sh = min(sh, shadowStep(lUv + dUvPerKm * 18.0, r0, 18.0, sinAlt));
     sh = mix(1.0, sh, lMask);
   }
+  sh = mix(1.0, sh, uLayerMix.z);
   sh = mix(0.25, 1.0, sh);
 
-  vec3 rawAlb = mix(texture(uAlbedo, vUv).rgb, texture(uAlbedoLocal, lUv).rgb, lMask);
+  vec3 rawAlb = mix(texture(uAlbedo, vUv).rgb, texture(uAlbedoLocal, lUv).rgb, lMask * uLayerMix.x);
   vec3 albedo = pow(mix(vec3(dot(rawAlb, vec3(0.3333))), rawAlb, 0.3), vec3(1.18));
   float ndl = max(dot(nW, uSunDir), 0.0);
   float mu = max(dot(nW, viewDir), 0.03);
@@ -407,26 +412,29 @@ export function createMoonScene({ mobile, onAssetReady }: SceneOptions): WorldSc
   const uTime = { value: 0 };
   const uNight = { value: 0 };
   const uReadDim = { value: 0 };
-  const uFade = { value: 0 };
+  const uFade = { value: reduced ? 1 : 0 };
+  const uEarthFade = { value: reduced ? 1 : 0 };
+  const uLayerMix = { value: new Vector3(0, 0, 0) };
   const uDpr = { value: 1 };
   const uSunDir = { value: new Vector3().copy(sunDay) };
 
-  const phAlbedo = placeholderTex(110, 108, 105);
+  const loader = new TextureLoader();
+  const baseMoonTex = prepTex(loader.load(MOON_BASE_URI), true, 4);
+  const baseEarthTex = prepTex(loader.load(EARTH_BASE_URI), true, 4);
   const phHeight = placeholderTex(128, 128, 128);
-  const phEarth = placeholderTex(20, 50, 110);
   const phMasks = placeholderTex(0, 255, 0);
-  const ownedTextures: Texture[] = [phAlbedo, phHeight, phEarth, phMasks];
+  const ownedTextures: Texture[] = [phHeight, phMasks, baseMoonTex, baseEarthTex];
 
   const earthGroup = new Group();
   const uCloudDrift = { value: 0 };
   const earthMesh = new Mesh(new SphereGeometry(1, 96, 64), new ShaderMaterial({
     uniforms: {
-      uDay: { value: phEarth },
+      uDay: { value: baseEarthTex },
       uMasks: { value: phMasks },
       uSunDir,
       uSunLocalE: { value: new Vector3(0, 0, 1) },
       uCloudDrift,
-      uFade,
+      uFade: uEarthFade,
     },
     vertexShader: EARTH_VERTEX,
     fragmentShader: EARTH_FRAGMENT,
@@ -443,7 +451,7 @@ export function createMoonScene({ mobile, onAssetReady }: SceneOptions): WorldSc
       uEarthCenter: { value: earthGroup.position },
       uEarthRadius,
       uScatterGain,
-      uFade,
+      uFade: uEarthFade,
     },
     vertexShader: EARTH_VERTEX,
     fragmentShader: ATMO_FRAGMENT,
@@ -456,14 +464,15 @@ export function createMoonScene({ mobile, onAssetReady }: SceneOptions): WorldSc
   moonGroup.position.copy(moonCenter);
   const moonMat = new ShaderMaterial({
     uniforms: {
-      uAlbedo: { value: phAlbedo },
-      uAlbedoLocal: { value: phAlbedo },
+      uAlbedo: { value: baseMoonTex },
+      uAlbedoLocal: { value: baseMoonTex },
       uNrmX: { value: phHeight },
       uNrmY: { value: phHeight },
       uHeight: { value: phHeight },
       uLocalRect: { value: new Vector4(-40, -22, 1 / 72, 1 / 102) },
       uHeightKm: { value: new Vector2(-4.906942, 9.432862) },
       uSlopeScale: { value: RELIEF_BOOST / NORMAL_BAKE_GAIN },
+      uLayerMix,
       uSunDir,
       uSunLocal: { value: new Vector3() },
       uMoonCenter: { value: moonGroup.position },
@@ -549,35 +558,39 @@ export function createMoonScene({ mobile, onAssetReady }: SceneOptions): WorldSc
   scene.add(stars);
 
   let disposed = false;
-  let loaded = false;
-  const loader = new TextureLoader();
-  const albedoFile = mobile ? "moon-albedo-2k.webp" : "moon-albedo-4k.webp";
+  let localAlbReady = false;
+  let nrmXReady = false;
+  let nrmYReady = false;
+  let heightReady = false;
   const suffix = mobile ? "-2k" : "";
+  const aniso = mobile ? 4 : 16;
 
-  const loadOne = (file: string, setup: (t: Texture) => Texture, assign: (t: Texture) => void) =>
+  const syncProgress = () => {
+    if (reduced) {
+      uLayerMix.value.set(localAlbReady ? 1 : 0, nrmXReady && nrmYReady ? 1 : 0, heightReady ? 1 : 0);
+      onAssetReady();
+    }
+  };
+
+  const loadOne = (file: string, setup: (t: Texture) => Texture, assign: (t: Texture) => void, onDone?: () => void) =>
     loader.loadAsync(`${ASSET_BASE}/${file}`).then((t) => {
       if (disposed) { t.dispose(); return; }
       const prepared = setup(t);
       ownedTextures.push(prepared);
       assign(prepared);
+      onDone?.();
+      syncProgress();
     }).catch(() => {});
 
-  const aniso = mobile ? 4 : 16;
-  const ready = Promise.all([
-    loadOne(albedoFile, (t) => prepTex(t, true, aniso), (t) => { moonMat.uniforms.uAlbedo.value = t; }),
-    loadOne(`moon-albedo-local${suffix}.webp`, (t) => prepTex(t, true, aniso, true), (t) => { moonMat.uniforms.uAlbedoLocal.value = t; }),
-    loadOne(`moon-nrm-x${suffix}.webp`, (t) => prepTex(t, false, aniso, true), (t) => { moonMat.uniforms.uNrmX.value = t; }),
-    loadOne(`moon-nrm-y${suffix}.webp`, (t) => prepTex(t, false, aniso, true), (t) => { moonMat.uniforms.uNrmY.value = t; }),
-    loadOne("moon-height-local.webp", (t) => prepTex(t, false, 4, true), (t) => { moonMat.uniforms.uHeight.value = t; }),
+  const ready: Promise<void> = Promise.all([
+    loadOne("moon-albedo-2k.webp", (t) => prepTex(t, true, aniso), (t) => { moonMat.uniforms.uAlbedo.value = t; }),
+    loadOne(`moon-albedo-local${suffix}.webp`, (t) => prepTex(t, true, aniso, true), (t) => { moonMat.uniforms.uAlbedoLocal.value = t; }, () => { localAlbReady = true; }),
+    loadOne(`moon-nrm-x${suffix}.webp`, (t) => prepTex(t, false, aniso, true), (t) => { moonMat.uniforms.uNrmX.value = t; }, () => { nrmXReady = true; }),
+    loadOne(`moon-nrm-y${suffix}.webp`, (t) => prepTex(t, false, aniso, true), (t) => { moonMat.uniforms.uNrmY.value = t; }, () => { nrmYReady = true; }),
+    loadOne("moon-height-local.webp", (t) => prepTex(t, false, 4, true), (t) => { moonMat.uniforms.uHeight.value = t; }, () => { heightReady = true; }),
     loadOne("earth-day.webp", (t) => prepTex(t, true, 8), (t) => { earthMesh.material.uniforms.uDay.value = t; }),
     loadOne("earth-masks.webp", (t) => prepTex(t, false, 4), (t) => { earthMesh.material.uniforms.uMasks.value = t; }),
-  ]).then(() => {
-    loaded = true;
-    if (reduced) {
-      uFade.value = 1;
-      onAssetReady();
-    }
-  });
+  ]).then(() => {});
 
   const qSunDelta = new Quaternion().setFromUnitVectors(sunDay, sunNight);
   const qSun = new Quaternion();
@@ -653,7 +666,12 @@ export function createMoonScene({ mobile, onAssetReady }: SceneOptions): WorldSc
       isActive = true;
       uTime.value = reduced ? 40.0 : frame.time;
       uNight.value = frame.night;
-      uFade.value = reduced ? (loaded ? 1 : 0) : uFade.value + ((loaded ? 1 : 0) - uFade.value) * (1 - Math.exp(-frame.delta * 4));
+      const ease = 1 - Math.exp(-frame.delta * 4);
+      uFade.value += (1 - uFade.value) * ease;
+      uEarthFade.value += (1 - uEarthFade.value) * ease;
+      uLayerMix.value.x += ((localAlbReady ? 1 : 0) - uLayerMix.value.x) * ease;
+      uLayerMix.value.y += ((nrmXReady && nrmYReady ? 1 : 0) - uLayerMix.value.y) * ease;
+      uLayerMix.value.z += ((heightReady ? 1 : 0) - uLayerMix.value.z) * ease;
 
       const maxScroll = Math.max(1, viewH * 1.05);
       const scrollTarget = reduced ? 0 : Math.min(1, Math.max(0, window.scrollY / maxScroll));
