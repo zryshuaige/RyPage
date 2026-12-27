@@ -104,6 +104,11 @@ export function createEarthScene({ mobile }: SceneOptions): WorldScene {
   };
 
   let isActive = false;
+  let pointerActiveUntil = 0;
+  const onHoverMove = (event: PointerEvent) => {
+    if (event.pointerType !== "touch") pointerActiveUntil = performance.now() + 1200;
+  };
+  window.addEventListener("pointermove", onHoverMove, { passive: true });
   let swipeCooldown = 0;
   let lastNdcX = 0, lastNdcY = 0, lastPointerInit = false;
   let gustTimer = 2, gustTarget = 1, windDirTarget = 0, wind = 1, windDir = 0;
@@ -150,7 +155,7 @@ export function createEarthScene({ mobile }: SceneOptions): WorldScene {
       lastNdcY = frame.pointer.y;
       lastPointerInit = true;
 
-      const hover = pickAt(frame.pointer.x, frame.pointer.y);
+      const hover = performance.now() < pointerActiveUntil ? pickAt(frame.pointer.x, frame.pointer.y) : null;
       swipeCooldown = Math.max(0, swipeCooldown - dt);
       if (hover?.kind === "sky" && pointerSpeed > 1650 && swipeCooldown <= 0) {
         life.pointerDown(hover);
@@ -163,6 +168,7 @@ export function createEarthScene({ mobile }: SceneOptions): WorldScene {
     dispose() {
       uiTimers.forEach(clearTimeout);
       window.removeEventListener("pointerdown", onPointerDown);
+      window.removeEventListener("pointermove", onHoverMove);
       disposeScene(scene);
     },
   };

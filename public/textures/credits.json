@@ -1,8 +1,17 @@
 {
-  "moonScene": {
-    "title": "CGI Moon Kit — Color and Displacement",
+  "moonAlbedo": {
+    "title": "LROC WAC color mosaic (CGI Moon Kit 4K/2K global base + 16K local crop lon -40..32, lat -22..80)",
     "source": "https://svs.gsfc.nasa.gov/4720/",
-    "credit": "NASA Scientific Visualization Studio; LROC and LOLA instrument teams",
-    "usage": "Localized albedo and normalized elevation textures for the real-time 3D Moon"
+    "credit": "NASA Scientific Visualization Studio; LROC and LOLA instrument teams"
+  },
+  "moonNormals": {
+    "title": "LOLA LDEM 64 elevation derived normal X/Y maps and local macro height map",
+    "source": "https://svs.gsfc.nasa.gov/4720/",
+    "credit": "NASA Goddard / LOLA instrument team"
+  },
+  "earthTextures": {
+    "title": "NASA Blue Marble day map, clouds, Earth at Night lights and water mask",
+    "source": "https://github.com/mrdoob/three.js/tree/r170/examples/textures/planets and NASA Visible Earth",
+    "credit": "NASA Earth Observatory / Visible Earth (re-encoded offline to local WebP)"
   }
 }

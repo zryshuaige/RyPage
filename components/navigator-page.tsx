@@ -55,7 +55,7 @@ export function NavigatorPage() {
       <header className="navigator-hero">
         <p>SEARCH / LOOK OUTWARD</p>
         <h1>Where<br /><em>to?</em></h1>
-        <span>One field. Six ways to find what comes next.</span>
+        <span>Search anywhere, or wander below.</span>
       </header>
       <form className="search-console" onSubmit={search} role="search">
         <div className="search-console-top">

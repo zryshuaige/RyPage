@@ -158,7 +158,8 @@ export class WorldRenderer {
     const raw = window.devicePixelRatio || 1;
     if (space === "galaxy") return Math.min(raw, this.mobile ? 1.5 : 2.0);
     if (space === "earth") return Math.min(raw, this.mobile ? 1.15 : 2.0);
-    return Math.min(raw, this.mobile ? 1.15 : 1.5);
+    if (space === "moon") return Math.min(raw, this.mobile ? 1.25 : 2.0);
+    return Math.min(raw, this.mobile ? 1.15 : 2.0);
   }
 
   private resize() {
@@ -217,7 +218,7 @@ export class WorldRenderer {
       }
     }
     this.bloomPass.threshold = this.currentSpace === "galaxy" ? 1.0 : 0.94;
-    this.bloomPass.strength = this.currentSpace === "galaxy" ? 0.3 + this.night * 0.24 : this.currentSpace === "earth" ? 0 : 0.015;
+    this.bloomPass.strength = this.currentSpace === "galaxy" ? 0.3 + this.night * 0.24 : 0;
     this.bloomPass.radius = this.currentSpace === "galaxy" ? 0.55 : 0.52;
     this.bloomPass.enabled = this.bloomPass.strength > 0.001;
     this.current.update({
@@ -230,7 +231,8 @@ export class WorldRenderer {
       product: this.product,
       travel,
     });
-    this.composer.render(delta);
+    if (this.current.directOutput && !this.bloomPass.enabled) this.renderer.render(this.current.scene, this.current.camera);
+    else this.composer.render(delta);
   }
 
   private setDpr(dpr: number) {
@@ -242,7 +244,7 @@ export class WorldRenderer {
   }
 
   private adaptPixelRatio(frameDeltaMs: number) {
-    if ((this.currentSpace !== "earth" && this.currentSpace !== "galaxy") || this.transitioning || frameDeltaMs <= 0 || frameDeltaMs > 120) return;
+    if (this.transitioning || frameDeltaMs <= 0 || frameDeltaMs > 120) return;
     this.frameEma += (frameDeltaMs - this.frameEma) * 0.06;
     const maxDpr = this.maxDpr(this.currentSpace);
     const minDpr = this.mobile ? 0.85 : 1.0;
@@ -269,8 +271,7 @@ export class WorldRenderer {
 
   private frame = (time: number) => {
     if (!this.running) return;
-    const fps = this.currentSpace === "earth" || this.currentSpace === "galaxy" ? 60 : this.transitioning ? 50 : 30;
-    const interval = 1000 / fps;
+    const interval = 1000 / 60;
     const elapsed = time - this.lastFrame;
     if (!this.lastFrame || elapsed >= interval - 2) {
       const delta = this.lastFrame ? elapsed : 16.67;

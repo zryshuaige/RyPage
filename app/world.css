@@ -1,10 +1,5 @@
 .site-shell { --world-bg: #bdd7e1; }
-.site-shell[data-space="moon"] {
-  --world-bg: #e4f0f7;
-}
-.site-shell[data-theme="yonder"][data-space="moon"] {
-  --world-bg: #020304;
-}
+.site-shell[data-space="moon"] { --world-bg: #020409; }
 .site-shell[data-space="galaxy"] { --world-bg: #111733; }
 .site-shell[data-theme="yonder"][data-space="earth"] { --world-bg: #081521; }
 .site-shell[data-theme="yonder"][data-space="galaxy"] { --world-bg: #050813; }
@@ -14,7 +9,7 @@
 .world-fallback { background: radial-gradient(ellipse at 72% 18%, color-mix(in srgb, var(--accent) 24%, transparent), transparent 58%), var(--world-bg); }
 .world-canvas { display: block; }
 .world-reading-light { z-index: 2; background: linear-gradient(90deg, color-mix(in srgb, var(--bg) 13%, transparent), transparent 56%), linear-gradient(0deg, color-mix(in srgb, var(--bg) 12%, transparent), transparent 34%); }
-.world-backdrop.is-moon .world-reading-light { background: linear-gradient(90deg, color-mix(in srgb, var(--bg) 12%, transparent), transparent 62%); }
+.world-backdrop.is-moon .world-reading-light { background: linear-gradient(0deg, rgb(3 6 13 / 52%) 0%, rgb(3 6 13 / 18%) 30%, transparent 58%); }
 .world-grain { z-index: 3; opacity: .026; mix-blend-mode: soft-light; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.86' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.8'/%3E%3C/svg%3E"); }
 .world-backdrop.is-fallback .world-canvas { display: none; }
 .site-shell[data-space="moon"] .search-input-row input::placeholder { color: var(--muted); opacity: .82; }
@@ -22,11 +17,14 @@
 .site-shell[data-theme="yonder"][data-space="earth"] .home-title-wrap > p { color: #d7e6ec; }
 .site-shell[data-space="earth"] .world-reading-light { background: linear-gradient(0deg, rgb(255 248 232 / 24%) 0%, transparent 24%); }
 .site-shell[data-theme="yonder"][data-space="earth"] .world-reading-light { background: linear-gradient(0deg, rgb(10 18 38 / 28%) 0%, transparent 24%); }
-.site-shell[data-theme="yonder"][data-space="moon"] .navigator-hero > span { text-shadow: 0 1px 12px #000; }
+.site-shell[data-space="moon"] .navigator-hero > span { text-shadow: 0 1px 14px rgb(0 0 0 / 75%); }
+.site-shell[data-space="moon"] .directory-section > header h2 { text-shadow: 0 2px 18px rgb(2 5 12 / 72%); }
+.site-shell[data-space="moon"] .directory-section > header p { color: var(--muted); text-shadow: 0 0 8px rgb(3 6 13 / 88%), 0 1px 12px rgb(3 6 13 / 80%); }
+.site-shell[data-space="moon"] .directory-section > header > span, .site-shell[data-space="moon"] .directory-nav > p, .site-shell[data-space="moon"] .directory-nav button span, .site-shell[data-space="moon"] .directory-nav button i { text-shadow: 0 0 6px rgb(3 6 13 / 88%), 0 1px 10px rgb(3 6 13 / 82%); }
 .site-shell[data-space="galaxy"] .world-reading-light { background: linear-gradient(90deg, rgb(10 14 34 / 34%) 0%, transparent 46%); }
 .site-shell[data-theme="yonder"][data-space="galaxy"] .world-reading-light { background: linear-gradient(90deg, rgb(3 6 16 / 38%) 0%, transparent 46%); }
 @media (min-width: 641px) {
-  .site-shell[data-space="moon"] .navigator-hero > span { top: auto; right: auto; bottom: 24px; left: 0; color: var(--muted); }
+  .site-shell[data-space="moon"] .navigator-hero > span { top: auto; right: auto; bottom: 24px; left: 0; }
 }
 @media (min-width: 900px) {
   .site-shell[data-space="galaxy"] .music-player { left: auto; right: 24px; width: min(470px, calc(100vw - 48px)); transform: none; }
@@ -36,6 +34,6 @@
   .world-reading-light { background: linear-gradient(90deg, color-mix(in srgb, var(--bg) 18%, transparent), transparent 82%), linear-gradient(0deg, color-mix(in srgb, var(--bg) 24%, transparent), transparent 48%); }
   .site-shell[data-space="earth"] .world-reading-light { background: linear-gradient(0deg, rgb(255 248 232 / 42%) 0%, transparent 42%), linear-gradient(90deg, rgb(255 248 232 / 36%) 0%, transparent 74%); }
   .site-shell[data-theme="yonder"][data-space="earth"] .world-reading-light { background: linear-gradient(0deg, rgb(10 18 38 / 48%) 0%, transparent 44%), linear-gradient(90deg, rgb(10 18 38 / 42%) 0%, transparent 76%); }
-  .world-backdrop.is-moon .world-reading-light { background: linear-gradient(0deg, color-mix(in srgb, var(--bg) 16%, transparent), transparent 55%); }
+  .world-backdrop.is-moon .world-reading-light { background: linear-gradient(0deg, rgb(3 6 13 / 56%) 0%, rgb(3 6 13 / 20%) 36%, transparent 66%); }
   .site-shell[data-space="moon"] .navigator-hero > span { display: none; }
 }

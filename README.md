@@ -31,7 +31,7 @@
 | Route | Experience |
 | --- | --- |
 | `/` | 纯视觉入口：主题、音乐、一言与 IP 城市天气 |
-| `/navigator/` | 六个搜索引擎与四组网址索引；`/`、`⌘/Ctrl K` 快速聚焦 |
+| `/navigator/` | 六个搜索引擎与四组网址索引（NASA LROC 月面 + LOLA 高程、Blue Marble 地球与瑞利大气散射的环月轨道场景，本地 WebP 资产）；`/`、`⌘/Ctrl K` 快速聚焦 |
 | `/works/` | RyHarness、RyDive、RyBox、RyAgent As A Service、Quantum AI in Future |
 
 ## Run locally

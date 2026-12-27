@@ -288,10 +288,12 @@ type Gulls = {
 function buildGullGeometry() {
   const positions: number[] = [];
   const geo: number[] = [];
+  const feathers: number[] = [];
   const indices: number[] = [];
-  const vert = (x: number, y: number, z: number, part: number, wing = 0, chord = 0) => {
+  const vert = (x: number, y: number, z: number, part: number, wing = 0, chord = 0, fId = 0, fU = 0) => {
     positions.push(x, y, z);
     geo.push(wing, chord, part);
+    feathers.push(fId, fU);
     return positions.length / 3 - 1;
   };
   const tri = (a: number, b: number, c: number) => { indices.push(a, b, c); };
@@ -408,7 +410,7 @@ function buildGullGeometry() {
           const px = rootX + (tipX - rootX) * u;
           const pz = rootZc + (tipZ - rootZc) * u + (c - 0.5) * chordW;
           const py = 0.064 + (0.056 - f * 0.003 - 0.064) * u + Math.sin(c * Math.PI) * 0.006 * (1 - u);
-          row.push(vert(s * px, py, pz, 1, 0.76 + (tipW - 0.76) * u, c));
+          row.push(vert(s * px, py, pz, 1, 0.76 + (tipW - 0.76) * u, c, f + 1, u));
         }
         fGrid.push(row);
       }
@@ -419,6 +421,7 @@ function buildGullGeometry() {
   const geometry = new BufferGeometry();
   geometry.setAttribute("position", new Float32BufferAttribute(positions, 3));
   geometry.setAttribute("aGeo", new Float32BufferAttribute(geo, 3));
+  geometry.setAttribute("aFeather", new Float32BufferAttribute(feathers, 2));
   geometry.setIndex(indices);
   geometry.computeVertexNormals();
   return geometry;
@@ -444,6 +447,7 @@ function createSeagulls(
     vertexShader: `
       ${animeCommonGLSL}
       attribute vec3 aGeo;
+      attribute vec2 aFeather;
       attribute vec4 aPose;
       attribute vec3 aExtra;
       varying float vWing;
@@ -518,11 +522,20 @@ function createSeagulls(
           float tOut = sxSign * (elev + flexZ);
           float sweepIn = sxSign * upstroke * intensity * 0.06;
           float sweepOut = sxSign * (upstroke * intensity * 0.42 + 0.04 * intensity);
+          float fId = aFeather.x, fU = aFeather.y;
+          vec3 wPos = position;
+          if (fId > 0.5) {
+            float openWing = 1.0 - wingFold;
+            float splayAmt = clamp(intensity * 0.75 + legDown * 0.65, 0.0, 1.0) * openWing;
+            float fanZ = (fId - 2.5) * (0.018 + 0.046 * splayAmt) * fU * openWing;
+            float flexY = (sin(phase - 0.95 - (fId - 1.0) * 0.14) * 0.075 * intensity - upstroke * intensity * 0.06) * fU * fU * openWing;
+            wPos += vec3(0.0, flexY, fanZ);
+          }
           vec3 S = vec3(sxSign * 0.075, 0.05, 0.015);
           vec3 W0 = vec3(sxSign * 0.42, 0.073, 0.01);
           vec3 W = S + rotYAxis(rotZAxis(W0 - S, tIn), sweepIn);
-          vec3 pIn = S + rotYAxis(rotZAxis(position - S, tIn), sweepIn);
-          vec3 pOut = W + rotYAxis(rotZAxis(position - W0, tOut), sweepOut);
+          vec3 pIn = S + rotYAxis(rotZAxis(wPos - S, tIn), sweepIn);
+          vec3 pOut = W + rotYAxis(rotZAxis(wPos - W0, tOut), sweepOut);
           float wBlend = smoothstep(0.3, 0.55, wing);
           float twistA = -cos(s - 0.2) * mix(0.02, 0.16, intensity) * smoothstep(0.05, 0.5, wing);
           vec3 axisP = vec3(0.0, 0.06, 0.03);
@@ -599,6 +612,8 @@ function createSeagulls(
         } else if (vPart < 0.5) {
           vec3 eyeC = vec3(sign(vLocalPos.x) * 0.052, 0.158, 0.302);
           float ed = length((vLocalPos - eyeC) * vec3(1.0, 1.0, 0.85));
+          float eyeRing = smoothstep(0.015, 0.017, ed) * (1.0 - smoothstep(0.022, 0.025, ed));
+          col = mix(col, mix(${glslHex("#EDE5CF")}, ${glslHex("#B9CBE8")}, uNight), eyeRing * 0.8);
           float eye = 1.0 - smoothstep(0.012, 0.016, ed);
           col = mix(col, mix(${glslHex("#1D2432")}, ${glslHex("#0D1526")}, uNight), eye);
           float glint = 1.0 - smoothstep(0.003, 0.0055, length(vLocalPos - eyeC - vec3(sign(vLocalPos.x) * 0.004, 0.006, 0.004)));
@@ -1936,6 +1951,10 @@ export function createEarthLife(
   const fish = createFishSchool(scene, shared, portrait);
   const dolphins = createDolphins(scene, shared, effects, portrait);
   let hoverRingTimer = 0;
+  let leapTimer = rand(6, 14);
+  let leapLeft = 0;
+  let leapStepTimer = 0;
+  let leapX = 0, leapZ = 0, leapVX = 0, leapVZ = 0;
 
   return {
     layoutStatic(nextPortrait, night) {
@@ -1961,6 +1980,34 @@ export function createEarthLife(
       if (input.hover?.kind === "water" && hoverRingTimer <= 0) {
         hoverRingTimer = 0.55;
         effects.emitRing(input.hover.x, input.hover.z, { r: 1.2, strength: 0.26, duration: 1.35 });
+      }
+      if (leapLeft > 0) {
+        leapStepTimer -= input.dt;
+        if (leapStepTimer <= 0) {
+          effects.emitRing(leapX, leapZ, { r: 1.5, strength: 0.52, duration: 1.4 });
+          effects.emitSplash(leapX, leapZ, { count: 9, power: 0.5 });
+          leapX += leapVX;
+          leapZ += leapVZ;
+          leapStepTimer = 0.24;
+          leapLeft -= 1;
+        }
+      } else {
+        leapTimer -= input.dt;
+        if (leapTimer <= 0) {
+          leapTimer = input.night > 0.5 ? rand(24, 42) : rand(11, 22);
+          for (let attempt = 0; attempt < 10; attempt += 1) {
+            const cx = rand(-12, 13);
+            const cz = shoreZValue(cx) - rand(10, 24);
+            if (!canLandAt(cx, cz)) continue;
+            leapX = cx; leapZ = cz;
+            const dir = Math.random() < 0.5 ? -1 : 1;
+            leapVX = dir * rand(0.55, 0.95);
+            leapVZ = -rand(0.2, 0.6);
+            leapLeft = 3;
+            leapStepTimer = 0;
+            break;
+          }
+        }
       }
       gulls.update(input);
       fish.update(input);

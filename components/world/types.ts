@@ -15,6 +15,7 @@ export type WorldFrame = {
 export type WorldScene = {
   scene: Scene;
   camera: Camera;
+  directOutput?: boolean;
   ready: Promise<void>;
   update: (frame: WorldFrame) => void;
   resize: (width: number, height: number) => void;

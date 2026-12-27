@@ -235,9 +235,7 @@ vec3 skyGradientSrgb(vec3 direction) {
 `;
 
 const skyDetailGLSL = `
-float cloudField(vec2 uv) {
-  vec2 p = uv + uCloudOffset + vec2(uTime * 0.0007, uTime * 0.0003);
-  float warp = fbm3(p * 0.62);
+float cloudDensity(vec2 p, float warp) {
   float d = fbm(p * 1.12 + vec2(warp * 1.35, -warp * 0.95));
   return d * (0.8 + 0.38 * noise2(p * 0.38 + vec2(uTime * 0.0012, 0.0)));
 }
@@ -255,7 +253,9 @@ vec3 dayClouds(vec3 dir, vec3 skyCol) {
     col = mix(skyCol, mix(${glslHex("#E9BCC8")}, ${glslHex("#FFF0E0")}, smoothstep(0.54, 0.68, farNoise)), farClouds * 0.55);
   }
 
-  float d = cloudField(uv);
+  vec2 cp = uv + uCloudOffset + vec2(uTime * 0.0007, uTime * 0.0003);
+  float warp = fbm3(cp * 0.62);
+  float d = cloudDensity(cp, warp);
   float aa = max(fwidth(d) * 1.1, 0.014);
   float horizonFade = smoothstep(0.006, 0.055, y);
   float leftClear = mix(1.0, 0.3, smoothstep(-0.12, -0.42, dir.x));
@@ -265,8 +265,8 @@ vec3 dayClouds(vec3 dir, vec3 skyCol) {
   float cov = smoothstep(0.505 - aa, 0.505 + aa, d) * coverMul;
   vec2 sunUv = uSunDir.xz / (max(uSunDir.y, 0.03) + 0.15) * 0.95;
   vec2 toSun = normalize(sunUv - uv + vec2(0.001, 0.0));
-  float dSun = cloudField(uv + toSun * 0.15);
-  float dUp = cloudField(uv + vec2(0.0, -0.14));
+  float dSun = cloudDensity(cp + toSun * 0.15, warp);
+  float dUp = cloudDensity(cp + vec2(0.0, -0.14), warp);
   float lit = clamp((d - mix(dSun, dUp, 0.45)) * 8.5 + 0.42, 0.0, 1.0);
   lit = mix(lit, floor(lit * 3.0 + 0.5) / 3.0, 0.24);
 
@@ -400,7 +400,7 @@ export function createEarthEnvironment(scene: Scene, shared: AnimeSharedUniforms
   const sky = new Mesh(new SphereGeometry(1200, 48, 32), new ShaderMaterial({
     side: BackSide,
     depthWrite: false,
-    depthTest: false,
+    depthTest: true,
     uniforms: shared,
     vertexShader: `
       varying vec3 vDirection;
@@ -473,8 +473,16 @@ export function createEarthEnvironment(scene: Scene, shared: AnimeSharedUniforms
           sandFoam = clamp(edgeLine * 0.9 + dots * 0.65, 0.0, 1.0);
         }
 
-        vec3 reflDir = reflect(normalize(vWorldPosition - cameraPosition), vec3(0.0, 1.0, 0.0));
-        vec3 skyRefl = skyGradientSrgb(vec3(reflDir.x, 0.035, reflDir.z));
+        vec3 viewDir = normalize(vWorldPosition - cameraPosition);
+        vec3 wetN = normalize(vec3(sin(p.x * 2.7 + uTime * 0.7) * 0.018 + sin(p.y * 3.9 - uTime * 0.9) * 0.012, 1.0, cos(p.x * 2.1 + p.y * 2.6 + uTime * 0.6) * 0.018));
+        vec3 reflDir = reflect(viewDir, wetN);
+        reflDir.y = max(reflDir.y, 0.015);
+        vec3 skyRefl = skyGradientSrgb(reflDir);
+        vec2 refCloudUv = reflDir.xz / (reflDir.y + 0.15) * 0.95 + uCloudOffset;
+        float refCloud = smoothstep(0.5, 0.72, fbm3(refCloudUv * 1.1 + uTime * 0.0007));
+        skyRefl = mix(skyRefl, mix(${glslHex("#E8ECF5")}, ${glslHex("#FFF8EE")}, smoothstep(0.55, 0.85, refCloud)), refCloud * 0.32 * (1.0 - uNight));
+        float lumGlint = pow(max(dot(reflDir, mix(uSunDir, uMoonDir, uNight)), 0.0), 42.0);
+        skyRefl = mix(skyRefl, mix(${glslHex("#FFF1D6")}, ${glslHex("#EAF4FF")}, uNight), clamp(lumGlint * 0.55, 0.0, 0.6));
         float softTone = noise2(p * 0.35) * 0.04;
 
         vec3 dayDry = mix(${glslHex("#F7E8C9")}, ${glslHex("#EED8B2")}, clamp(d / 22.0 + softTone, 0.0, 1.0));
@@ -492,10 +500,10 @@ export function createEarthEnvironment(scene: Scene, shared: AnimeSharedUniforms
         vec3 dryNight = mix(${glslHex("#354C73")}, ${glslHex("#243252")}, clamp(d / 18.0 + softTone, 0.0, 1.0));
 
         vec3 day = mix(dayDry, ${glslHex("#CBB18A")}, wetness * smoothstep(-0.25, 0.35, d));
-        day = mix(day, skyRefl, wetness * 0.16 + sheet * 0.24);
+        day = mix(day, skyRefl, clamp(wetness * 0.28 + sheet * 0.42, 0.0, 0.64));
         day = mix(day, ${glslHex("#FFFDF8")}, sandFoam * 0.85);
 
-        vec3 night = mix(mix(dryNight, ${glslHex("#1A2A48")}, wetness), skyRefl, wetness * 0.26);
+        vec3 night = mix(mix(dryNight, ${glslHex("#1A2A48")}, wetness), skyRefl, clamp(wetness * 0.36 + sheet * 0.4, 0.0, 0.66));
         vec2 mLightXZ = normalize(uMoonDir.xz);
         vec2 mRel = p - cameraPosition.xz;
         float mAlong = dot(mRel, mLightXZ);
@@ -521,6 +529,7 @@ export function createEarthEnvironment(scene: Scene, shared: AnimeSharedUniforms
     `,
   }));
   sand.frustumCulled = false;
+  sand.renderOrder = -20;
   scene.add(sand);
 
   const rowsNear = mobile ? 52 : 76, rowsFar = mobile ? 48 : 70;
@@ -559,7 +568,8 @@ export function createEarthEnvironment(scene: Scene, shared: AnimeSharedUniforms
         float camDist = distance(cameraPosition, vWorldPosition);
 
         float warp = sin(p.x * 0.24 + t * 0.28) * 0.42 + sin(p.x * 0.57 - t * 0.33) * 0.18 + (noise2(vec2(p.x * 0.45, t * 0.12)) - 0.5) * 0.3;
-        float prog = (sd + warp + t * 1.25) * 0.36;
+        float braid = sin(p.x * 0.85 + t * 0.55 + sin(p.x * 0.29 - t * 0.38) * 2.2) * 0.18;
+        float prog = (sd + warp + braid + t * 1.25) * 0.36;
         float progAA = max(fwidth(prog) * 0.8, 0.006);
 
         float dt = 1.0 - exp(-max(depth, 0.0) * 0.36);
@@ -626,7 +636,8 @@ export function createEarthEnvironment(scene: Scene, shared: AnimeSharedUniforms
         float sw = depth / (0.075 + depthAA);
         float swashLine = exp(-sw * sw);
         float dots = smoothstep(0.86, 0.96, noise2(p * 22.0 + t * 0.4)) * (1.0 - smoothstep(0.05, 0.42, depth)) * 0.6;
-        float foam = clamp(shoreFoam * 0.85 + swashLine * 0.95 + dots, 0.0, 1.0);
+        float lace = smoothstep(0.34, 0.72, noise2(p * 7.5 - vec2(0.0, t * 0.55)));
+        float foam = clamp(shoreFoam * (0.68 + 0.34 * lace) + swashLine * 0.95 + dots * (0.8 + 0.3 * lace), 0.0, 1.0);
 
         base = mix(base, mix(${glslHex("#FFFFFF")}, ${glslHex("#DCEBFF")}, uNight), foam * mix(0.88, 0.66, uNight));
 

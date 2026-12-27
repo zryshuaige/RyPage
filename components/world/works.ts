@@ -3,81 +3,24 @@ import {
   BackSide,
   BufferGeometry,
   Color,
-  Data3DTexture,
   DoubleSide,
   Float32BufferAttribute,
   Group,
-  LinearFilter,
   Mesh,
   PerspectiveCamera,
   Points,
-  RepeatWrapping,
   RingGeometry,
   Scene,
   ShaderMaterial,
   SphereGeometry,
   Vector3,
 } from "three";
-import { disposeScene } from "./utils";
+import { disposeScene, getSharedNoiseVolume, skyNoiseGLSL } from "./utils";
 import type { SceneOptions, WorldFrame, WorldScene } from "./types";
 
 const IGNORE_CLICK_SELECTOR = "button, a, input, select, textarea, .site-chrome-header, .music-player, .product-study";
 const RING_IN = 1.24;
 const RING_OUT = 2.27;
-
-function createNoiseVolume() {
-  const N = 64;
-  const P = 16;
-  let state = 20261226;
-  const rand = () => {
-    state = (state + 0x6d2b79f5) | 0;
-    let t = Math.imul(state ^ (state >>> 15), 1 | state);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-  const lattices = Array.from({ length: 4 }, () => {
-    const arr = new Float32Array(P * P * P);
-    for (let i = 0; i < arr.length; i += 1) arr[i] = rand();
-    return arr;
-  });
-  const fade = (t: number) => t * t * t * (t * (t * 6 - 15) + 10);
-  const sample = (l: Float32Array, x: number, y: number, z: number) => {
-    const ix = Math.floor(x), iy = Math.floor(y), iz = Math.floor(z);
-    const fx = fade(x - ix), fy = fade(y - iy), fz = fade(z - iz);
-    const wx = ((ix % P) + P) % P, wy = ((iy % P) + P) % P, wz = ((iz % P) + P) % P;
-    const x0 = wx, x1 = (wx + 1) % P, y0 = wy, y1 = (wy + 1) % P, z0 = wz, z1 = (wz + 1) % P, s = P * P;
-    const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
-    return lerp(
-      lerp(lerp(l[z0 * s + y0 * P + x0], l[z0 * s + y0 * P + x1], fx), lerp(l[z0 * s + y1 * P + x0], l[z0 * s + y1 * P + x1], fx), fy),
-      lerp(lerp(l[z1 * s + y0 * P + x0], l[z1 * s + y0 * P + x1], fx), lerp(l[z1 * s + y1 * P + x0], l[z1 * s + y1 * P + x1], fx), fy),
-      fz,
-    );
-  };
-  const data = new Uint8Array(N * N * N * 4);
-  for (let z = 0; z < N; z += 1) {
-    for (let y = 0; y < N; y += 1) {
-      for (let x = 0; x < N; x += 1) {
-        const idx = ((z * N + y) * N + x) * 4;
-        for (let c = 0; c < 4; c += 1) {
-          data[idx + c] = Math.round(sample(lattices[c], (x / N) * P, (y / N) * P, (z / N) * P) * 255);
-        }
-      }
-    }
-  }
-  const tex = new Data3DTexture(data, N, N, N);
-  tex.minFilter = LinearFilter;
-  tex.magFilter = LinearFilter;
-  tex.wrapS = tex.wrapT = tex.wrapR = RepeatWrapping;
-  tex.generateMipmaps = false;
-  tex.needsUpdate = true;
-  return tex;
-}
-
-const skyNoiseGLSL = `
-uniform sampler3D uNoise;
-float sq(float x) { return x * x; }
-float nR(vec3 q) { return texture(uNoise, q * 0.0625).r; }
-`;
 
 const noise1DGLSL = `
 float hash11(float p) {
@@ -158,7 +101,7 @@ export function createWorksScene({ mobile }: SceneOptions): WorldScene {
   camera.position.set(0, 0, 10);
 
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const noiseTex = createNoiseVolume();
+  const noiseTex = getSharedNoiseVolume();
 
   const uTime = { value: 0 };
   const uNight = { value: 0 };
@@ -662,7 +605,6 @@ export function createWorksScene({ mobile }: SceneOptions): WorldScene {
     dispose() {
       window.removeEventListener("pointerdown", onPointerDown);
       disposeScene(scene);
-      noiseTex.dispose();
     },
   };
 }
